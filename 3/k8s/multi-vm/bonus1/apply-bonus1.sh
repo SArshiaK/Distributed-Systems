@@ -36,13 +36,20 @@ for sts in db-a-standby db-b-standby; do
 done
 
 echo "==> spread bank deployments across workers"
+# ScheduleAnyway: with one worker drained, replicas must still land on the survivor.
+# nodeTaintsPolicy Honor: the tainted control plane is not an empty domain, so it
+# does not block a second pod on a worker.
 for dep in bank-a bank-b; do
-  kubectl -n banking patch deploy "$dep" --type=json -p='[
-    {"op":"add","path":"/spec/template/spec/topologySpreadConstraints","value":[
-      {"maxSkew":1,"topologyKey":"kubernetes.io/hostname","whenUnsatisfiable":"DoNotSchedule",
-       "labelSelector":{"matchLabels":{"app":"'"$dep"'"}}}
-    ]}
-  ]' || true
+  SPREAD='[
+    {"maxSkew":1,"topologyKey":"kubernetes.io/hostname","whenUnsatisfiable":"ScheduleAnyway",
+     "nodeTaintsPolicy":"Honor",
+     "labelSelector":{"matchLabels":{"app":"'"$dep"'"}}}
+  ]'
+  if kubectl -n banking get deploy "$dep" -o jsonpath='{.spec.template.spec.topologySpreadConstraints}' | grep -q .; then
+    kubectl -n banking patch deploy "$dep" --type=json -p="[{\"op\":\"replace\",\"path\":\"/spec/template/spec/topologySpreadConstraints\",\"value\":$SPREAD}]"
+  else
+    kubectl -n banking patch deploy "$dep" --type=json -p="[{\"op\":\"add\",\"path\":\"/spec/template/spec/topologySpreadConstraints\",\"value\":$SPREAD}]"
+  fi
 done
 
 echo "==> apply local standbys + backup cron"

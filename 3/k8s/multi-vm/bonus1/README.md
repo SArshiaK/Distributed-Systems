@@ -27,8 +27,10 @@ kubectl -n banking exec db-a-0 -- psql -U bank -d bank -c "SELECT client_addr,st
 
 ## Worker interrupt experiment
 
+Run this only when you are ready to show the failure. It promotes the remote standbys and leaves `db-a` / `db-b` at 0 replicas.
+
 ```bash
 bash /home/vboxuser/bonus1/interrupt-worker.sh client-vm
 ```
 
-Expect: workloads reschedule to healthy worker; balances remain valid; never two `role=primary` writers for one shard.
+What it does, matching Bonus I: deposits keep hitting the gateway NodePort on `.104` while `client-vm` is drained. The primary disks cannot move, so `db-a-standby-0` and `db-b-standby-0` (already on `server-backup`) are promoted and become the only `role=primary`. Bank and gateway pods schedule onto that same worker. `A1500` must stay unchanged. Do not scale the old StatefulSets back to 1 afterwards.
