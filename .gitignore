@@ -6,4 +6,8 @@ __pycache__/
 .swarm/
 *.zip
 *.mp4
+*bandicam*
 2/video/
+3/VIDEO_SCENARIO.html
+3/BONUS1_VIDEO_SCENARIO.html
+3/report/technical_report.*backup.html

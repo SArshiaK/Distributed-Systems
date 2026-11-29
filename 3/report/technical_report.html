@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="fa" dir="rtl">
   <head>
     <meta charset="UTF-8" />
@@ -13,7 +13,7 @@
     <style>
       @page {
         size: A4;
-        margin: 16mm 14mm;
+        margin: 13mm 12mm;
       }
 
       :root {
@@ -49,7 +49,7 @@
       }
 
       html {
-        font-size: 11pt;
+        font-size: 10pt;
       }
 
       body {
@@ -59,13 +59,13 @@
           linear-gradient(180deg, #f8fafc 0%, #ffffff 45%, #f1f5f9 100%);
         color: var(--fg);
         font-family: var(--font-body);
-        line-height: 1.75;
+        line-height: 1.5;
       }
 
       .sheet {
         max-width: 210mm;
         margin: 0 auto;
-        padding: 28px 32px 56px;
+        padding: 18px 22px 32px;
         background: var(--card);
         box-shadow: 0 18px 50px rgba(30, 41, 59, 0.08);
       }
@@ -126,25 +126,25 @@
       }
 
       h2 {
-        margin: 2rem 0 0.65rem;
-        padding-bottom: 0.4rem;
+        margin: 1.15rem 0 0.4rem;
+        padding-bottom: 0.25rem;
         border-bottom: 2px solid var(--fg);
         font-family: var(--font-display);
-        font-size: 1.28rem;
+        font-size: 1.18rem;
         font-weight: 600;
         page-break-after: avoid;
       }
 
       h3 {
-        margin: 1.15rem 0 0.4rem;
+        margin: 0.75rem 0 0.28rem;
         font-family: var(--font-display);
-        font-size: 1.05rem;
+        font-size: 1rem;
         color: #334155;
         page-break-after: avoid;
       }
 
       p {
-        margin: 0.4rem 0 0.75rem;
+        margin: 0.22rem 0 0.5rem;
         text-align: justify;
       }
 
@@ -184,7 +184,7 @@
 
       pre.code {
         margin: 0;
-        padding: 12px 72px 12px 14px;
+        padding: 8px 56px 8px 10px;
         background: transparent;
         color: #e2e8f0;
         border: 0;
@@ -192,8 +192,8 @@
         direction: ltr;
         text-align: left;
         font-family: Consolas, "Courier New", monospace;
-        font-size: 0.84rem;
-        line-height: 1.55;
+        font-size: 0.78rem;
+        line-height: 1.38;
         white-space: pre-wrap;
         overflow-wrap: anywhere;
         word-break: break-word;
@@ -274,14 +274,14 @@
       table.seq {
         width: 100%;
         border-collapse: collapse;
-        margin: 0.7rem 0 1rem;
+        margin: 0.4rem 0 0.6rem;
         font-size: 0.92rem;
       }
 
       table.seq th,
       table.seq td {
         border: 1px solid var(--border);
-        padding: 8px 10px;
+        padding: 5px 7px;
         text-align: right;
         vertical-align: top;
       }
@@ -292,7 +292,7 @@
       }
 
       .figure {
-        margin: 1rem 0 1.2rem;
+        margin: 0.55rem 0 0.7rem;
         border: 1px solid var(--border);
         background: #fff;
         page-break-inside: avoid;
@@ -323,6 +323,7 @@
       .figure svg {
         display: block;
         width: 100%;
+        max-height: 210px;
         height: auto;
         direction: ltr;
       }
@@ -995,21 +996,9 @@ minikube image load postgres:16-alpine</code></pre>
           <span class="mono">rollout status</span>
           بازتولید شود.
         </p>
-        <p class="step-label">اعمال یک‌مرحله‌ای:</p>
+        <p class="step-label">اعمال یک‌مرحله‌ای (یا معادل دستی با <span class="mono">kubectl apply -k .\base</span>):</p>
         <pre class="code" tabindex="0"><code>cd "d:\University\3\Distributed Systems\Assignments\3\k8s"
 .\apply.ps1</code></pre>
-        <p class="step-label">یا دستی:</p>
-        <pre class="code" tabindex="0"><code>cd "d:\University\3\Distributed Systems\Assignments\3\k8s"
-.\load-local-images.ps1
-kubectl apply -k .\base
-kubectl -n banking rollout status statefulset/db-a --timeout=180s
-kubectl -n banking rollout status statefulset/db-b --timeout=180s
-kubectl -n banking rollout status statefulset/db-coord --timeout=180s
-kubectl -n banking rollout status deployment/bank-a --timeout=180s
-kubectl -n banking rollout status deployment/bank-b --timeout=180s
-kubectl -n banking rollout status deployment/coordinator --timeout=180s
-kubectl -n banking rollout status deployment/gateway --timeout=180s
-kubectl -n banking get pods,svc,sts,pvc</code></pre>
 
         <h3>۲.۷ بررسی ساختار استقرار</h3>
         <p>
@@ -1019,8 +1008,10 @@ kubectl -n banking get pods,svc,sts,pvc</code></pre>
           <span class="mono">kubectl port-forward</span>
           استفاده می‌شود.
         </p>
-        <p class="step-label">۱) وضعیت کلی namespace:</p>
-        <pre class="code" tabindex="0"><code>kubectl -n banking get pods,svc,deploy,sts,pvc -o wide</code></pre>
+        <p class="step-label">وضعیت namespace:</p>
+        <pre class="code" tabindex="0"><code>kubectl -n banking get pods,svc,deploy,sts,pvc -o wide
+kubectl -n banking get endpoints
+kubectl -n banking logs deploy/gateway --tail=30</code></pre>
         <p>
           انتظار: هر دو replica مربوط به
           <span class="mono">bank-a</span>
@@ -1040,16 +1031,6 @@ kubectl -n banking get pods,svc,sts,pvc</code></pre>
           <span class="mono">db-*</span>
           موجود باشند.
         </p>
-        <p class="step-label">۲) جزئیات هر لایه:</p>
-        <pre class="code" tabindex="0"><code>kubectl -n banking get endpoints
-kubectl -n banking describe deploy bank-a bank-b gateway coordinator
-kubectl -n banking describe sts db-a db-b db-coord
-kubectl -n banking get cm,secret</code></pre>
-        <p class="step-label">۳) لاگ مختصر در صورت نیاز:</p>
-        <pre class="code" tabindex="0"><code>kubectl -n banking logs deploy/gateway --tail=50
-kubectl -n banking logs deploy/bank-a --tail=30
-kubectl -n banking logs deploy/coordinator --tail=30
-kubectl -n banking logs sts/db-a --tail=20</code></pre>
 
         <h3>۲.۸ آزمون کارکردی از طریق Gateway</h3>
         <p class="step-label">تونل محلی (در یک ترمینال باز بماند):</p>
@@ -1313,15 +1294,10 @@ Invoke-RestMethod http://127.0.0.1:8080/transaction -Method POST -ContentType "a
           قبل از هر failover باید ثابت شود که واقعاً یک جریان streaming بین primary و
           standby برقرار است و فقط یک Endpoint برای سرویس writer وجود دارد.
         </p>
-        <p class="step-label">وضعیت Podها و Serviceهای writer:</p>
-        <pre class="code" tabindex="0"><code>kubectl -n banking get pods,sts -l tier=data -o wide
-kubectl -n banking get svc db-a-primary db-b-primary
-kubectl -n banking get endpoints db-a-primary
-kubectl -n banking get endpoints db-b-primary</code></pre>
-        <p class="step-label">۲) فعال‌سازی / تأیید نقش replicator (اگر تازه apply کرده‌اید):</p>
-        <pre class="code" tabindex="0"><code>cd "d:\University\3\Distributed Systems\Assignments\3\k8s"
+        <p class="step-label">وضعیت writer، replicator و streaming (نمونه shard B):</p>
+        <pre class="code" tabindex="0"><code>kubectl -n banking get pods,sts,ep -l tier=data
 .\scripts\enable-replication.ps1</code></pre>
-        <p class="step-label">۳) قبل از failover، روی primary باید streaming دیده شود و standby در recovery باشد. نمونه برای shard B:</p>
+        <p class="step-label">قبل از failover، روی primary باید streaming دیده شود و standby در recovery باشد:</p>
         <pre class="code" tabindex="0"><code>kubectl -n banking exec db-b-0 -- psql -U bank -d bank -c "SELECT client_addr, state, sync_state FROM pg_stat_replication;"
 kubectl -n banking exec db-b-standby-0 -- psql -U bank -d bank -c "SELECT pg_is_in_recovery();"</code></pre>
         <p>
@@ -1999,43 +1975,21 @@ kubectl -n banking port-forward svc/gateway 8080:8080
 
         <h3>۱۱.۲ نصب اجزای Kubernetes روی هر نود</h3>
         <p>
-          روی هر سه ماشین، به‌جای Docker جداگانه، runtime رسمی‌تر containerd نصب شد و سپس
+          روی هر سه ماشین به‌جای Docker جداگانه، runtime برابر
+          <span class="mono">containerd</span>
+          نصب شد و سپس
           <span class="mono">kubeadm</span>،
           <span class="mono">kubelet</span>
           و
           <span class="mono">kubectl</span>
-          از ریپازیتوری Kubernetes. قبل از نصب باید swap خاموش شود و forwarding IPv4 فعال
-          باشد؛ همچنین بستهٔ
+          از ریپازیتوری Kubernetes. پیش‌نیازها: خاموش‌کردن swap، فعال‌کردن
+          <span class="mono">ip_forward</span>، نصب
           <span class="mono">conntrack</span>
-          برای preflightهای kubeadm لازم است. نمونهٔ دستورهای مشترک روی هر نود (پس از
-          <span class="mono">sudo -i</span>):
-        </p>
-        <pre class="code" tabindex="0"><code>swapoff -a
-sed -i '/ swap / s/^/#/' /etc/fstab
-apt-get update -y
-apt-get install -y apt-transport-https ca-certificates curl gpg containerd conntrack
-mkdir -p /etc/containerd
-containerd config default >/etc/containerd/config.toml
-sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
-systemctl enable --now containerd
-curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.31/deb/Release.key | gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
-echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.31/deb/ /' >/etc/apt/sources.list.d/kubernetes.list
-apt-get update -y
-apt-get install -y kubelet kubeadm kubectl
-apt-mark hold kubelet kubeadm kubectl
-systemctl enable kubelet
-echo 1 >/proc/sys/net/ipv4/ip_forward
-echo 'net.ipv4.ip_forward=1' >/etc/sysctl.d/k8s.conf
-sysctl --system</code></pre>
-        <p>
-          اگر apt به‌خاطر
-          <span class="mono">unattended-upgrades</span>
-          قفل بود، باید تا آزاد شدن قفل صبر کرد. اگر کلید ریپازیتوری Kubernetes به خاطر DNS
-          دانلود نمی‌شد، تنظیم موقت
-          <span class="mono">nameserver 8.8.8.8</span>
-          در
-          <span class="mono">/etc/resolv.conf</span>
-          مشکل را برطرف کرد.
+          و Cgroup systemd برای containerd. قفل apt و خطای کلید ریپو با صبر برای
+          unattended-upgrades و تنظیم موقت DNS
+          (<span class="mono">8.8.8.8</span>) برطرف شد. جزئیات دستورهای نصب در اسکریپت‌های
+          <span class="mono">3/k8s/multi-vm</span>
+          آمده است.
         </p>
 
         <h3>۱۱.۳ ساخت خوشه: init و join</h3>
@@ -2060,19 +2014,12 @@ kubeadm join 192.168.56.101:6443 --token &lt;TOKEN&gt; \
           <span class="mono">KUBELET_EXTRA_ARGS=--node-ip=...</span>
           روی هر ماشین و restart کردن kubelet، آدرس‌های صحیح Host-Only ثبت شد:
         </p>
-        <pre class="code" tabindex="0"><code># روی .101 / .102 / .104 به ترتیب:
+        <pre class="code" tabindex="0"><code># روی هر نود، با IP همان ماشین:
 echo 'KUBELET_EXTRA_ARGS=--node-ip=192.168.56.101' >/etc/default/kubelet
-# echo 'KUBELET_EXTRA_ARGS=--node-ip=192.168.56.102' >/etc/default/kubelet
-# echo 'KUBELET_EXTRA_ARGS=--node-ip=192.168.56.104' >/etc/default/kubelet
-systemctl daemon-reload
-systemctl restart kubelet
-
-# روی control-plane
+systemctl daemon-reload && systemctl restart kubelet
 kubectl get nodes -o wide</code></pre>
         <p>
-          نتیجهٔ مشاهده‌شده:
-          <span class="mono">server-vm</span>
-          با نقش control-plane روی
+          نتیجه: control-plane روی
           <span class="mono">.101</span>،
           <span class="mono">client-vm</span>
           روی
@@ -2098,21 +2045,10 @@ kubectl get nodes -o wide</code></pre>
           <span class="mono">--iface=enp0s8</span>
           اضافه گردید.
         </p>
-        <pre class="code" tabindex="0"><code># روی هر سه VM
-modprobe br_netfilter
-echo br_netfilter >> /etc/modules-load.d/k8s.conf
-cat >/etc/sysctl.d/k8s-bridge.conf <<'EOF'
-net.bridge.bridge-nf-call-iptables = 1
-net.bridge.bridge-nf-call-ip6tables = 1
-net.ipv4.ip_forward = 1
-EOF
-sysctl --system
-
-# فقط روی control-plane
+        <pre class="code" tabindex="0"><code>modprobe br_netfilter
+# sysctl bridge-nf + ip_forward روی هر نود
 kubectl -n kube-flannel patch daemonset kube-flannel-ds --type='json' \
-  -p='[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--iface=enp0s8"}]'
-kubectl -n kube-flannel delete pods --all
-kubectl -n kube-flannel get pods -o wide</code></pre>
+  -p='[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--iface=enp0s8"}]'</code></pre>
         <p>
           پس از این تغییر، هر سه Pod Flannel به حالت
           <span class="mono">Running 1/1</span>
@@ -2132,15 +2068,8 @@ kubectl -n kube-flannel get pods -o wide</code></pre>
           <span class="mono">imagePullPolicy: Never</span>
           را دارند؛ بنابراین kubelet فقط ایمیج محلی را استفاده می‌کند.
         </p>
-        <pre class="code" tabindex="0"><code># روی ویندوز
-cd $env:TEMP
-docker save -o banking-images.tar `
-  2-bank-a1:latest 2-bank-b1:latest 2-gateway:latest 2-coordinator:latest postgres:16-alpine
-scp $env:TEMP\banking-images.tar vboxuser@192.168.56.101:~/
-scp $env:TEMP\banking-images.tar vboxuser@192.168.56.102:~/
-scp $env:TEMP\banking-images.tar vboxuser@192.168.56.104:~/
-
-# روی هر VM
+        <pre class="code" tabindex="0"><code>docker save -o banking-images.tar 2-bank-a1:latest 2-bank-b1:latest 2-gateway:latest 2-coordinator:latest postgres:16-alpine
+scp banking-images.tar vboxuser@192.168.56.101:~/   # همین برای .102 و .104
 sudo ctr -n k8s.io images import /home/vboxuser/banking-images.tar</code></pre>
         <p>
           خوشهٔ kubeadm برخلاف Minikube StorageClass پیش‌فرض ندارد؛ بنابراین
@@ -2149,15 +2078,9 @@ sudo ctr -n k8s.io images import /home/vboxuser/banking-images.tar</code></pre>
           <span class="mono">3/k8s/base</span>
           روی control-plane اعمال شدند.
         </p>
-        <pre class="code" tabindex="0"><code># از ویندوز
-scp -r "d:\University\3\Distributed Systems\Assignments\3\k8s\base" vboxuser@192.168.56.101:~/k8s-base
-
-# روی .101
-export KUBECONFIG=/etc/kubernetes/admin.conf
-kubectl apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.30/deploy/local-path-storage.yaml
+        <pre class="code" tabindex="0"><code>kubectl apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.30/deploy/local-path-storage.yaml
 kubectl patch storageclass local-path -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
-kubectl apply -k /home/vboxuser/k8s-base
-kubectl get pods -n banking -o wide</code></pre>
+kubectl apply -k /home/vboxuser/k8s-base</code></pre>
         <p>
           بعد از Ready شدن Flannel و provisioner، primaryهای Postgres و Deploymentهای bank و
           gateway و coordinator بالا آمدند. برای standbyها لازم بود نقش
@@ -2174,16 +2097,9 @@ kubectl get pods -n banking -o wide</code></pre>
           و
           <span class="mono">balance A0500 = 1000.0</span>).
         </p>
-        <pre class="code" tabindex="0"><code>kubectl -n banking exec db-a-0 -- psql -U bank -d bank -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='replicator') THEN CREATE ROLE replicator WITH REPLICATION LOGIN PASSWORD 'repl'; ELSE ALTER ROLE replicator WITH REPLICATION LOGIN PASSWORD 'repl'; END IF; END \$\$;"
-kubectl -n banking exec db-a-0 -- sh -c "printf '\nhost replication replicator 0.0.0.0/0 md5\nhost all replicator 0.0.0.0/0 md5\n' >> /var/lib/postgresql/data/pgdata/pg_hba.conf"
-kubectl -n banking exec db-a-0 -- psql -U bank -d bank -c "SELECT pg_reload_conf();"
-# همین الگو برای db-b-0
-
+        <pre class="code" tabindex="0"><code>bash /home/vboxuser/bonus1/enable-replication.sh
 kubectl -n banking port-forward svc/gateway 8080:8080
-# در نشست دیگر:
-curl -s http://127.0.0.1:8080/health
-curl -s -X POST http://127.0.0.1:8080/transaction -H 'Content-Type: application/json' \
-  -d '{"action":"balance","account":"A0500"}'</code></pre>
+# health و balance A0500 از Gateway تأیید شد</code></pre>
 
         <h3>۱۱.۶ توپولوژی بونوس: standby محلی و راه دور</h3>
         <p>
