@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: analytics
+  namespace: kafka-finance
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: analytics
+  template:
+    metadata:
+      labels:
+        app: analytics
+    spec:
+      containers:
+        - name: analytics
+          image: kafka-finance/analytics:1.0
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: app-config
+            - secretRef:
+                name: postgres-secret
+          env:
+            - name: KAFKA_GROUP
+              value: analytics-group-k8s
+            # 0 = گوش دادن دائمی
+            - name: CONSUMER_TIMEOUT_MS
+              value: "0"

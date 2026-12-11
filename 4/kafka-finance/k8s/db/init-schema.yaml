@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: kafka-finance
+data:
+  01-schema.sql: |
+    CREATE TABLE IF NOT EXISTS analytics_results (
+      event_id    TEXT PRIMARY KEY,
+      account_id  TEXT NOT NULL,
+      event_type  TEXT NOT NULL,
+      amount      DOUBLE PRECISION NOT NULL,
+      signed_delta DOUBLE PRECISION NOT NULL,
+      processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS fraud_alerts (
+      event_id    TEXT PRIMARY KEY,
+      account_id  TEXT NOT NULL,
+      event_type  TEXT NOT NULL,
+      amount      DOUBLE PRECISION NOT NULL,
+      reason      TEXT NOT NULL,
+      processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );

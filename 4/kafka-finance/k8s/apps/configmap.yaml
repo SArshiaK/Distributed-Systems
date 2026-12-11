@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: kafka-finance
+data:
+  KAFKA_BOOTSTRAP: "kafka-0.kafka.kafka-finance.svc.cluster.local:9092"
+  KAFKA_TOPIC: "bank-events"
+  KAFKA_DLQ_TOPIC: "bank-events-dlq"
+  POSTGRES_HOST: "postgres"
+  POSTGRES_PORT: "5432"
