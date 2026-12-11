@@ -259,7 +259,20 @@ Producer / Analytics / Fraud = Deployment</div>
     </table>
 
     <p>
-      ایمیج‌های ما <span class="mono">kafka-finance/producer:1.0</span>، <span class="mono">kafka-finance/analytics:1.0</span> و <span class="mono">kafka-finance/fraud:1.0</span> هستند و با <span class="mono">IfNotPresent</span> از کش محلی Minikube استفاده می‌کنند. وضعیت پردازش را از لاگ‌های <span class="mono">inserted</span>، <span class="mono">duplicate-skip</span>، <span class="mono">sent-to-dlq</span> و ابزارهای Kafka دنبال می‌کنیم. اسکریپت‌های آزمایش را در <span class="mono">scripts/exp_produce.py</span> و راهنمای اجرا را در <span class="mono">scripts/run_experiments.md</span> گذاشته‌ایم.
+      ایمیج‌های اپلیکیشن را در GitHub Container Registry منتشر کردیم و همان آدرس‌ها را در Deploymentها گذاشتیم:
+    </p>
+    <table>
+      <thead>
+        <tr><th>سرویس</th><th>آدرس ایمیج (GHCR)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Producer</td><td><span class="mono">ghcr.io/sarshiak/kafka-finance-producer:1.0</span></td></tr>
+        <tr><td>Analytics</td><td><span class="mono">ghcr.io/sarshiak/kafka-finance-analytics:1.0</span></td></tr>
+        <tr><td>Fraud</td><td><span class="mono">ghcr.io/sarshiak/kafka-finance-fraud:1.0</span></td></tr>
+      </tbody>
+    </table>
+    <p>
+      پکیج‌ها public هستند تا بدون لاگین خصوصی قابل pull باشند. در مانیفست‌ها <span class="mono">imagePullPolicy: IfNotPresent</span> است. وضعیت پردازش را از لاگ‌های <span class="mono">inserted</span>، <span class="mono">duplicate-skip</span>، <span class="mono">sent-to-dlq</span> و ابزارهای Kafka دنبال می‌کنیم. اسکریپت‌های آزمایش را در <span class="mono">scripts/exp_produce.py</span> و راهنمای اجرا را در <span class="mono">scripts/run_experiments.md</span> گذاشته‌ایم.
     </p>
 
     <h2>۸. آزمایش‌های اجباری و نتایج</h2>

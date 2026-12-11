@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: analytics
-          image: kafka-finance/analytics:1.0
+          image: ghcr.io/sarshiak/kafka-finance-analytics:1.0
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
