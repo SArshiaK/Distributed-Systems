@@ -54,7 +54,19 @@ def main() -> None:
     parser.add_argument(
         "--mode",
         required=True,
-        choices=["burst", "order", "replay", "invalid", "many"],
+        choices=["burst", "order", "replay", "invalid", "many", "bonus"],
+    )
+    parser.add_argument(
+        "--count",
+        type=int,
+        default=40,
+        help="for bonus mode: how many events to send (default 40)",
+    )
+    parser.add_argument(
+        "--sleep",
+        type=float,
+        default=0.25,
+        help="for bonus mode: seconds between events (default 0.25)",
     )
     args = parser.parse_args()
     producer = make_producer(args.bootstrap)
@@ -128,6 +140,26 @@ def main() -> None:
             f"sent INVALID event_id={payload['event_id']} "
             f"partition={meta.partition} offset={meta.offset}"
         )
+
+    elif args.mode == "bonus":
+        # Continuous-ish load for broker-kill demo (acks=all). Prefer in-cluster
+        # bootstrap when multi-broker advertised listeners are cluster DNS only.
+        ok = 0
+        for i in range(args.count):
+            acct = f"BONUS{i % 4:04d}"
+            try:
+                send(
+                    producer,
+                    args.topic,
+                    account_id=acct,
+                    event_type="deposit",
+                    amount=1.0 + i,
+                )
+                ok += 1
+            except Exception as exc:  # noqa: BLE001 — show broker-loss clearly
+                print(f"send-failed i={i} err={exc}")
+            time.sleep(args.sleep)
+        print(f"bonus acknowledged_ok={ok}/{args.count}")
 
     producer.flush()
     producer.close()

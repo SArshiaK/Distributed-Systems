@@ -4,7 +4,7 @@ metadata:
   name: app-config
   namespace: kafka-finance
 data:
-  KAFKA_BOOTSTRAP: "kafka-0.kafka.kafka-finance.svc.cluster.local:9092"
+  KAFKA_BOOTSTRAP: "kafka-0.kafka.kafka-finance.svc.cluster.local:9092,kafka-1.kafka.kafka-finance.svc.cluster.local:9092,kafka-2.kafka.kafka-finance.svc.cluster.local:9092"
   KAFKA_TOPIC: "bank-events"
   KAFKA_DLQ_TOPIC: "bank-events-dlq"
   POSTGRES_HOST: "postgres"
