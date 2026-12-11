@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <title>گزارش فنی — پردازش رویدادهای مالی با Kafka روی Kubernetes</title>
+  <style>
+    @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+    :root {
+      --ink: #1a1f2e;
+      --muted: #4a5568;
+      --line: #d8dee9;
+      --accent: #0f4c81;
+      --soft: #f4f7fb;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      color: var(--ink);
+      background: #fff;
+      font-family: "Tahoma", "Segoe UI", "Arial", sans-serif;
+      font-size: 11pt;
+      line-height: 1.75;
+    }
+    .page {
+      max-width: 180mm;
+      margin: 0 auto;
+      padding: 12mm 8mm;
+    }
+    h1, h2, h3 {
+      font-family: "Tahoma", "Segoe UI", sans-serif;
+      color: var(--accent);
+      line-height: 1.35;
+      page-break-after: avoid;
+    }
+    h1 {
+      font-size: 18pt;
+      margin: 0 0 6pt;
+      text-align: center;
+    }
+    h2 {
+      font-size: 13.5pt;
+      margin: 18pt 0 8pt;
+      padding-bottom: 4pt;
+      border-bottom: 1.5px solid var(--line);
+    }
+    h3 {
+      font-size: 11.5pt;
+      margin: 14pt 0 6pt;
+      color: #234;
+    }
+    p { margin: 0 0 9pt; text-align: justify; }
+    .meta {
+      text-align: center;
+      color: var(--muted);
+      font-size: 10pt;
+      margin-bottom: 14pt;
+    }
+    .meta strong { color: var(--ink); }
+    .cover-box {
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 12pt 14pt;
+      margin: 12pt 0 16pt;
+    }
+    .cover-box p { margin-bottom: 4pt; }
+    ul, ol { margin: 0 0 10pt; padding-right: 18pt; }
+    li { margin-bottom: 4pt; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8pt 0 12pt;
+      font-size: 10pt;
+      page-break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 6pt 7pt;
+      vertical-align: top;
+      text-align: right;
+    }
+    th {
+      background: var(--soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    code, .mono {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 9.5pt;
+      direction: ltr;
+      unicode-bidi: embed;
+    }
+    pre {
+      direction: ltr;
+      text-align: left;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 10pt 12pt;
+      border-radius: 6px;
+      font-size: 8.5pt;
+      line-height: 1.45;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      page-break-inside: avoid;
+    }
+    .diagram {
+      direction: ltr;
+      text-align: left;
+      background: var(--soft);
+      border: 1px dashed var(--line);
+      border-radius: 6px;
+      padding: 10pt 12pt;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 9pt;
+      line-height: 1.4;
+      white-space: pre;
+      overflow-x: auto;
+      margin: 8pt 0 12pt;
+      page-break-inside: avoid;
+    }
+    .note {
+      background: #fff8e8;
+      border-right: 3px solid #d69e2e;
+      padding: 8pt 10pt;
+      margin: 8pt 0 12pt;
+      font-size: 10pt;
+    }
+    .pass { color: #276749; font-weight: 700; }
+    .footer-note {
+      margin-top: 18pt;
+      padding-top: 8pt;
+      border-top: 1px solid var(--line);
+      font-size: 9.5pt;
+      color: var(--muted);
+      text-align: center;
+    }
+    @media print {
+      .page { max-width: none; padding: 0; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <h1>گزارش فنی تمرین ۴<br />پردازش بلادرنگ رویدادهای مالی با Apache Kafka روی Kubernetes</h1>
+    <p class="meta">
+      درس سیستم‌های توزیع‌شده — دانشگاه علم و صنعت ایران<br />
+      مسیر پروژه: <span class="mono">…/Assignments/4/kafka-finance</span>
+    </p>
+
+    <div class="cover-box">
+      <p>ما در این تمرین یک سامانهٔ پردازش رویدادهای مالی با Apache Kafka روی Minikube پیاده‌سازی کردیم. در طراحی ما ترتیب رویدادهای هر حساب حفظ می‌شود، تکرار یک رویداد اثر مالی دوبل ایجاد نمی‌کند، پیام نامعتبر پردازش را متوقف نمی‌کند، و با از کار افتادن یک مصرف‌کننده، پردازش ادامه پیدا می‌کند.</p>
+    </div>
+
+    <h2>۱. مقدمه و بیان مسئله</h2>
+    <p>
+      هدف ما ساخت یک سکوی سبک رویدادم‌حور برای تراکنش‌های بانکی بود، نه بازسازی کامل زیرساخت بانک توزیع‌شدهٔ تمرین قبل. رویدادهایی مثل واریز، برداشت و انتقال را از طریق Kafka پخش کردیم و دو مصرف‌کنندهٔ مستقل را برای پردازش تحلیلی و تشخیص تقلب به همان جریان متصل کردیم.
+    </p>
+    <p>
+      تمرکز ما روی مفاهیم اصلی Kafka و استقرار آن روی Kubernetes بود: پارتیشن‌بندی، کلید پیام، Consumer Group، مدیریت offset، تحمل تکرار، صف مرده (DLQ)، و مانیفست‌های تکرارپذیر. نتایج پردازش را در Postgres ذخیره کردیم تا صحت کار را با وضعیت واقعی topic و پایگاه‌داده نشان دهیم، نه فقط با Running بودن Podها.
+    </p>
+
+    <h2>۲. معماری سیستم</h2>
+    <p>
+      معماری ما یک خط لولهٔ رویدادم‌حور است. یک Producer رویدادها را با کلید حساب به Kafka می‌فرستد. دو سرویس Analytics و Fraud روی topic اصلی مشترک‌اند، ولی هر کدام Consumer Group جدا دارند؛ در نتیجه هر پیام برای هر دو پردازش می‌شود و منطق‌ها از هم جدا می‌مانند. Analytics اثر مالی را در <span class="mono">analytics_results</span> می‌نویسد و Fraud فقط موارد مشکوک را در <span class="mono">fraud_alerts</span> ثبت می‌کند. پیام‌های نامعتبر را به topic جداگانهٔ DLQ می‌فرستیم. در این طرح، Postgres مرجع اثر پردازش‌شده است و Kafka لایهٔ توزیع رویداد.
+    </p>
+
+    <div class="diagram">Producer ──► topic: bank-events (3 partitions, key=account_id)
+                 │
+                 ├─► Consumer Group: analytics-group-k8s ──► Postgres.analytics_results
+                 │         (Financial Analytics)
+                 │
+                 └─► Consumer Group: fraud-group-k8s ──────► Postgres.fraud_alerts
+                           (Fraud Detection)
+
+Invalid / unparseable events ──► topic: bank-events-dlq
+Kafka + Postgres = StatefulSet + PVC
+Producer / Analytics / Fraud = Deployment</div>
+
+    <p>
+      با جدا کردن گروه‌ها توانستیم Analytics را جداگانه scale کنیم بدون اینکه رفتار Fraud عوض شود. همچنین اگر یکی از مصرف‌کننده‌ها کند یا قطع شود، گروه دیگر offset مستقل خود را ادامه می‌دهد.
+    </p>
+
+    <h2>۳. شِمای رویداد و قرارداد پیام</h2>
+    <p>
+      قرارداد پیام ما یک JSON ثابت است که Producer و هر دو Consumer از آن استفاده می‌کنند. <span class="mono">event_id</span> شناسهٔ یکتای رویداد و کلید ایدم‌پوتنسی در پایگاه‌داده است. <span class="mono">account_id</span> هم هویت حساب است و هم کلید پارتیشن Kafka. نوع رویداد یکی از deposit، withdraw یا transfer است؛ مبلغ باید مثبت باشد؛ واحد پول را IRR و زمان را UTC گذاشتیم.
+    </p>
+
+    <table>
+      <thead>
+        <tr><th>فیلد</th><th>نقش در سامانهٔ ما</th><th>قید اعمال‌شده</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="mono">event_id</span></td><td>هویت یکتای رویداد</td><td>کلید اصلی جداول نتایج / هشدار</td></tr>
+        <tr><td><span class="mono">account_id</span></td><td>صاحب رویداد و کلید Kafka</td><td>ترتیب داخل یک حساب</td></tr>
+        <tr><td><span class="mono">type</span></td><td>deposit / withdraw / transfer</td><td>نوع نامعتبر → DLQ</td></tr>
+        <tr><td><span class="mono">amount</span></td><td>مقدار عددی</td><td>باید &gt; 0 باشد</td></tr>
+        <tr><td><span class="mono">currency</span></td><td>واحد پول</td><td>پیش‌فرض IRR</td></tr>
+        <tr><td><span class="mono">timestamp</span></td><td>زمان تولید رویداد</td><td>ISO-8601 / UTC</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      قبل از نوشتن در DB، رویداد را validate می‌کنیم. اگر JSON خراب باشد یا مبلغ نامعتبر باشد، دلیل خطا را همراه پیام اصلی به DLQ می‌فرستیم، offset را جلو می‌بریم و سراغ پیام بعدی می‌رویم تا پیام خراب حلقه نسازد.
+    </p>
+
+    <h2>۴. طراحی Topic، پارتیشن و کلید پیام</h2>
+    <p>
+      topic اصلی ما <span class="mono">bank-events</span> با سه پارتیشن است. این تعداد هم حداقل تمرین را پوشش می‌دهد و هم اجازه می‌دهد تا چند عضو یک گروه به‌صورت موازی کار کنند؛ چون در یک Consumer Group هر پارتیشن در هر لحظه فقط به یک عضو داده می‌شود.
+    </p>
+    <p>
+      کلید همهٔ پیام‌ها را <span class="mono">account_id</span> گذاشتیم. در نتیجه رویدادهای یک حساب همیشه به یک پارتیشن می‌روند و ترتیب همان حساب داخل پارتیشن حفظ می‌شود. ترتیب سراسری بین حساب‌های مختلف را هدف نگرفتیم؛ تمرکز ما روی ترتیب داخل هر حساب بود.
+    </p>
+    <p>
+      topic دوم ما <span class="mono">bank-events-dlq</span> است. در پیام DLQ علاوه بر محتوای اصلی، منبع (analytics یا fraud)، دلیل خطا و زمان شکست را هم می‌نویسیم. در بخش بونوس، هر دو topic را با <span class="mono">replication-factor=3</span> و <span class="mono">min.insync.replicas=2</span> ساختیم تا با <span class="mono">acks=all</span> سازگار باشد.
+    </p>
+
+    <h2>۵. گروه‌های مصرف‌کننده و استراتژی Offset</h2>
+    <p>
+      Analytics را با گروه <span class="mono">analytics-group-k8s</span> و Fraud را با گروه <span class="mono">fraud-group-k8s</span> به topic وصل کردیم. جدا بودن گروه‌ها باعث می‌شود هر سرویس جریان را مستقل ببیند. وقتی Analytics را به دو replica می‌رسانیم، Kafka پارتیشن‌ها را بین دو Pod تقسیم می‌کند و پردازش موازی داخل یک گروه رخ می‌دهد.
+    </p>
+    <p>
+      offset را دستی مدیریت می‌کنیم (<span class="mono">enable_auto_commit=false</span>). در Analytics ترتیب کار این است: خواندن پیام، اعتبارسنجی، نوشتن در Postgres و <span class="mono">commit</span> پایگاه‌داده، سپس <span class="mono">consumer.commit()</span>. اگر اعتبارسنجی شکست بخورد، پیام به DLQ می‌رود و باز هم offset را جلو می‌بریم. مقدار اولیهٔ خواندن را <span class="mono">earliest</span> گذاشتیم تا در استقرار تازه پیام‌های موجود از دست نروند.
+    </p>
+    <p>
+      در طراحی ما، commit کردن offset فقط پیشرفت خواندن را ثبت می‌کند. جلوگیری از اثر مالی دوبل را با یکتایی <span class="mono">event_id</span> در پایگاه‌داده انجام می‌دهیم.
+    </p>
+
+    <h2>۶. جلوگیری از اثر دوبل و طراحی Retry/DLQ</h2>
+    <p>
+      برای تحمل تکرار و replay، در جداول <span class="mono">analytics_results</span> و <span class="mono">fraud_alerts</span> فیلد <span class="mono">event_id</span> را کلید اصلی کردیم و درج را با <span class="mono">ON CONFLICT (event_id) DO NOTHING</span> نوشتیم. اگر همان رویداد دوباره برسد، ردیف جدید ساخته نمی‌شود و در لاگ <span class="mono">duplicate-skip</span> می‌بینیم. در Analytics مبلغ را با علامت ذخیره می‌کنیم (واریز مثبت، غیر واریز منفی).
+    </p>
+    <p>
+      در Fraud فقط رویداد مشکوک را نگه می‌داریم: مبلغ بزرگ‌تر یا مساوی ۲۰۰، یا انتقال با مبلغ بزرگ‌تر یا مساوی ۵۰. آستانه‌ها را ساده انتخاب کردیم تا یک مصرف‌کنندهٔ مستقل با خروجی جدا داشته باشیم. مسیر خطا در هر دو سرویس یکسان است: ارسال به DLQ، commit کردن offset، ادامه.
+    </p>
+    <p>
+      در Producer مقدار <span class="mono">acks=all</span> را گذاشتیم؛ تا replicaهای لازم (بر اساس <span class="mono">min.insync.replicas</span>) نوشتن را تأیید نکنند، ارسال را موفق اعلام نمی‌کنیم. این تنظیم در بونوس چندbroker برای ماندگاری پیام‌های تأییدشده مهم است.
+    </p>
+
+    <h2>۷. استقرار روی Kubernetes</h2>
+    <p>
+      همهٔ اجزا را در namespace با نام <span class="mono">kafka-finance</span> مستقر کردیم. Kafka را به‌صورت StatefulSet با فضای پایدار بالا آوردیم؛ ابتدا تک‌node برای الزامات اصلی و برای بونوس به سه broker ارتقا دادیم. Postgres را هم StatefulSet با PVC و اسکیمای اولیه از ConfigMap گذاشتیم. سرویس‌های Producer، Analytics و Fraud را Deployment کردیم تا با حذف Pod دوباره ساخته شوند. تنظیمات غیرمحرمانه در ConfigMap و رمز پایگاه‌داده در Secret است.
+    </p>
+
+    <table>
+      <thead>
+        <tr><th>جزء</th><th>نوع بار کاری</th><th>نقش در سامانهٔ ما</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Kafka</td><td>StatefulSet + Service بدون ClusterIP</td><td>صف رویداد و هماهنگی پارتیشن</td></tr>
+        <tr><td>Postgres</td><td>StatefulSet + PVC</td><td>نتایج Analytics و هشدار Fraud</td></tr>
+        <tr><td>Producer</td><td>Deployment</td><td>تولید رویداد مالی</td></tr>
+        <tr><td>Analytics</td><td>Deployment</td><td>پردازش مالی ایدم‌پوتنت</td></tr>
+        <tr><td>Fraud</td><td>Deployment</td><td>تشخیص مشکوک و هشدار</td></tr>
+        <tr><td>Config / Secret</td><td>ConfigMap / Secret</td><td>bootstrap، topic، اتصال DB</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      ایمیج‌های ما <span class="mono">kafka-finance/producer:1.0</span>، <span class="mono">kafka-finance/analytics:1.0</span> و <span class="mono">kafka-finance/fraud:1.0</span> هستند و با <span class="mono">IfNotPresent</span> از کش محلی Minikube استفاده می‌کنند. وضعیت پردازش را از لاگ‌های <span class="mono">inserted</span>، <span class="mono">duplicate-skip</span>، <span class="mono">sent-to-dlq</span> و ابزارهای Kafka دنبال می‌کنیم. اسکریپت‌های آزمایش را در <span class="mono">scripts/exp_produce.py</span> و راهنمای اجرا را در <span class="mono">scripts/run_experiments.md</span> گذاشته‌ایم.
+    </p>
+
+    <h2>۸. آزمایش‌های اجباری و نتایج</h2>
+    <p>
+      شش آزمایش اجباری را با شواهد از topic/partition/offset یا پایگاه‌داده اجرا و ثبت کردیم. خلاصهٔ آنچه انجام دادیم و مشاهده کردیم در ادامه آمده است؛ دستورهای بازاجرا در اسکریپت‌های پروژه است.
+    </p>
+
+    <h3>۸.۱ پردازش موازی در یک گروه</h3>
+    <p>
+      Analytics را به دو replica رساندیم. توصیف گروه نشان داد یک مصرف‌کننده پارتیشن‌های ۰ و ۱ و دیگری پارتیشن ۲ را گرفته است. حدود ۳۰ رویداد با کلیدهای P0000 تا P0005 فرستادیم و در لاگ هر دو Pod درج تازه دیدیم؛ یعنی کار بین اعضا پخش شده بود. <span class="mono">kubectl logs</span> لاگ Podها را پشت‌سرهم چاپ می‌کند، اما پردازش ما روی پارتیشن‌های مختلف و نزدیک به هم‌زمان بوده است.
+    </p>
+
+    <h3>۸.۲ شکست Pod مصرف‌کننده</h3>
+    <p>
+      یکی از Podهای Analytics را حذف کردیم و همزمان رویدادهای burst فرستادیم. Deployment بلافاصله Pod جایگزین ساخت و گروه rebalance کرد. بعد از پایدار شدن، LAG همهٔ پارتیشن‌ها صفر بود و پیام‌های جدید مصرف شدند؛ یعنی قطع یک مصرف‌کننده پردازش را متوقف نکرد.
+    </p>
+
+    <h3>۸.۳ تکرار رویداد بدون اثر دوبل</h3>
+    <p>
+      یک <span class="mono">event_id</span> را دو بار پشت‌سرهم فرستادیم. بار اول در جدول نتایج درج شد و بار دوم با تعارض کلید اصلی رد شد. در لاگ <span class="mono">inserted</span> و سپس <span class="mono">duplicate-skip</span> دیدیم و SQL فقط یک ردیف برگرداند. اسکریپت replay را طوری نوشتیم که در هر اجرا شناسهٔ تازه بسازد تا همین مسیر در یک اجرا قابل مشاهده باشد.
+    </p>
+
+    <h3>۸.۴ کلید پارتیشن و ترتیب حساب</h3>
+    <p>
+      برای حساب A1001 سه رویداد و برای B2002 دو رویداد با ترتیب مشخص فرستادیم. خروجی Producer نشان داد رویدادهای هر حساب به یک پارتیشن رفتند و offset داخل هر حساب صعودی بود. ترتیب ردیف‌های Postgres هم با ترتیب ارسال ما هم‌خوان بود؛ پس کلید <span class="mono">account_id</span> ترتیب داخل حساب را حفظ کرد.
+    </p>
+
+    <h3>۸.۵ رویداد نامعتبر و DLQ</h3>
+    <p>
+      رویدادی با مبلغ منفی فرستادیم. Analytics بعد از شکست <span class="mono">validate()</span> آن را به <span class="mono">bank-events-dlq</span> فرستاد، offset را commit کرد و ادامه داد. برای آن شناسه در جدول analytics صفر ردیف داشتیم؛ پیام خراب نه در خروجی مالی نوشته شد و نه مصرف‌کننده را قفل کرد.
+    </p>
+
+    <h3>۸.۶ ری‌استارت از Offset</h3>
+    <p>
+      برای بازنشانی offset، ابتدا Analytics را به صفر replica رساندیم تا گروه عضو فعال نداشته باشد؛ سپس offset موضوع <span class="mono">bank-events</span> را به earliest برگرداندیم و سرویس را دوباره بالا آوردیم. مصرف‌کننده از ابتدای لاگ خواند و چون بسیاری از <span class="mono">event_id</span>ها از قبل در DB بودند، لاگ پر از <span class="mono">duplicate-skip</span> شد؛ جریان دوباره خوانده شد ولی اثر مالی تکراری ساخته نشد.
+    </p>
+
+    <table>
+      <thead>
+        <tr><th>#</th><th>آزمایش</th><th>شواهد مشاهده‌شده</th><th>نتیجه</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>موازی‌سازی گروه</td><td>تقسیم پارتیشن بین ۲ consumer + لاگ هر دو Pod</td><td class="pass">PASS</td></tr>
+        <tr><td>2</td><td>حذف Pod مصرف‌کننده</td><td>Pod جایگزین + LAG=0</td><td class="pass">PASS</td></tr>
+        <tr><td>3</td><td>تکرار رویداد</td><td>یک ردیف DB برای یک event_id</td><td class="pass">PASS</td></tr>
+        <tr><td>4</td><td>کلید و ترتیب</td><td>هم‌حساب → هم‌پارتیشن و offset صعودی</td><td class="pass">PASS</td></tr>
+        <tr><td>5</td><td>DLQ</td><td>پیام در DLQ؛ صفر ردیف analytics</td><td class="pass">PASS</td></tr>
+        <tr><td>6</td><td>Reset offset</td><td>replay با duplicate-skip غالب</td><td class="pass">PASS</td></tr>
+      </tbody>
+    </table>
+
+    <h2>۹. بونوس: چند Broker و قطع یکی</h2>
+    <p>
+      برای بونوس، Kafka را از یک broker به سه broker در حالت KRaft ارتقا دادیم. هر Pod شناسهٔ گره را از نام StatefulSet می‌گیرد و از طریق Service بدون ClusterIP با <span class="mono">publishNotReadyAddresses</span> به بقیه معرفی می‌شود. topicها را با <span class="mono">replication-factor=3</span> و <span class="mono">min.insync.replicas=2</span> ساختیم. در describe دیدیم برای هر پارتیشن، Replicas و ISR هر سه broker را دارند و Leadership بین brokerها پخش است.
+    </p>
+    <p>
+      با این پیکربندی، اگر یک broker را وسط بار حذف کنیم، تا وقتی حداقل دو replica هم‌قدم بمانند Producer با <span class="mono">acks=all</span> می‌تواند ادامه دهد و پیام‌های تأییدشده روی replicaهای باقی‌مانده می‌مانند. بعد از برگشت broker، ISR دوباره کامل می‌شود. بار آزمایش بونوس را از داخل کلاستر تولید می‌کنیم، چون advertised listenerهای چندbroker روی DNS داخلی هستند و port-forward تک‌پورت از بیرون برای هر سه leader پایدار نیست.
+    </p>
+
+    <h2>۱۰. محدودیت‌ها و جمع‌بندی</h2>
+    <p>
+      قواعد Fraud ما آستانه‌ای و ساده‌اند. جلوگیری از اثر دوبل را با ایدم‌پوتنسی در DB پیاده کردیم، نه با تراکنش توزیع‌شدهٔ کامل بین Kafka و Postgres. مشاهده‌پذیری‌مان روی لاگ است و داشبورد متریک جدا نساختیم. سه broker روی Minikube با حافظهٔ محدود اجرا می‌شوند. Producer موجودی حساب را در سیستم مبدأ قفل یا تسویه نمی‌کند و Kafka را جایگزین دفترکل نهایی نگرفتیم.
+    </p>
+    <p>
+      در سامانهٔ ما پارتیشن برای موازی‌سازی، کلید حساب برای ترتیب، گروه‌های جدا برای استقلال مصرف‌کننده‌ها، offset دستی برای پیشرفت خواندن، کلید یکتای رویداد برای تحمل تکرار، و DLQ برای ایزوله کردن پیام نامعتبر به کار رفته است.
+    </p>
+    <p>
+      در مجموع، معماری، استقرار Kubernetes، شش آزمایش اجباری و ارتقای بونوس چندbroker را پیاده‌سازی و راستی‌آزمایی کردیم.
+    </p>
+
+    <div class="footer-note">
+      گزارش فنی تمرین ۴ سیستم‌های توزیع‌شده
+    </div>
+
+  </div>
+</body>
+</html>
