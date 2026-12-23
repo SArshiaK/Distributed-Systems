@@ -103,6 +103,52 @@ After replay: many duplicate-skip lines (37+ in one sample)
 
 **Result:** PASS — offset restart + idempotent reprocessing demonstrated.
 
+## Bonus) Multi-broker failure and replica recovery
+
+**Setup:** 3 brokers, `bank-events` with `replication-factor=3` and `min.insync.replicas=2`. Producer uses `acks=all`. Load from in-cluster `exp_produce.py --mode bonus`. Deleted `kafka-1` during produce.
+
+**Before delete:**
+
+```text
+Partition 0 Leader 2  Replicas 2,0,1  Isr 0,1,2
+Partition 1 Leader 0  Replicas 0,1,2  Isr 0,1,2
+Partition 2 Leader 1  Replicas 1,2,0  Isr 0,1,2
+```
+
+**Immediately after delete, while kafka-1 was down / restarting:**
+
+```text
+Partition 0 Leader 2  Replicas 2,0,1  Isr 0,2
+Partition 1 Leader 0  Replicas 0,1,2  Isr 0,2
+Partition 2 Leader 2  Replicas 1,2,0  Isr 0,2
+```
+
+**Produce during that window:**
+
+```text
+sent event_id=a04f68f7-5407-4b4d-87c8-36e3751f0bfd key=BONUS0000 partition=0 offset=248
+...
+bonus acknowledged_ok=6/6
+```
+
+**Acknowledged event remained available:**
+
+```text
+topic read: event_id=a04f68f7-5407-4b4d-87c8-36e3751f0bfd account BONUS0000 amount 1.0
+analytics_results: a04f68f7-5407-4b4d-87c8-36e3751f0bfd | BONUS0000 | 1
+```
+
+**After kafka-1 became Ready again:**
+
+```text
+kafka-1  1/1  Running
+Partition 0 Leader 2  Isr 0,1,2
+Partition 1 Leader 0  Isr 0,1,2
+Partition 2 Leader 2  Isr 0,1,2
+```
+
+**Result:** PASS — ISR shrank to the two live brokers, acknowledged produce continued, the acknowledged event stayed readable, and ISR returned to 3 after `kafka-1` recovered. Partition 2 leadership stayed on broker 2.
+
 ## How to re-run
 
 ```powershell

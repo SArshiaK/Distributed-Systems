@@ -326,11 +326,34 @@ Producer / Analytics / Fraud = Deployment</div>
 
     <h2>۹. بونوس: چند Broker و قطع یکی</h2>
     <p>
-      برای بونوس، Kafka را از یک broker به سه broker در حالت KRaft ارتقا دادیم. هر Pod شناسهٔ گره را از نام StatefulSet می‌گیرد و از طریق Service بدون ClusterIP با <span class="mono">publishNotReadyAddresses</span> به بقیه معرفی می‌شود. topicها را با <span class="mono">replication-factor=3</span> و <span class="mono">min.insync.replicas=2</span> ساختیم. در describe دیدیم برای هر پارتیشن، Replicas و ISR هر سه broker را دارند و Leadership بین brokerها پخش است.
+      برای بونوس، Kafka را با سه broker در حالت KRaft مستقر کردیم. هر Pod شناسهٔ گره را از نام StatefulSet می‌گیرد و از طریق Service بدون ClusterIP با <span class="mono">publishNotReadyAddresses</span> به بقیه معرفی می‌شود. هر گره هم broker است هم controller. topicهای <span class="mono">bank-events</span> و <span class="mono">bank-events-dlq</span> را با <span class="mono">replication-factor=3</span> و <span class="mono">min.insync.replicas=2</span> ساختیم. Producer با <span class="mono">acks=all</span> می‌فرستد؛ یعنی ارسال وقتی تأیید می‌شود که replicaهای هم‌قدمِ لازم event را نوشته باشند. بار آزمایش را از داخل کلاستر تولید کردیم، چون advertised listenerها روی DNS داخلی هر broker هستند.
+    </p>
+    <h3>۹.۱ وضعیت قبل از قطع</h3>
+    <p>
+      هر سه Pod یعنی <span class="mono">kafka-0</span>، <span class="mono">kafka-1</span> و <span class="mono">kafka-2</span> در وضعیت Running بودند. در describe مربوط به <span class="mono">bank-events</span>، هر سه partition مقدار ReplicationFactor برابر ۳ داشتند. فهرست Replicas هر partition هر سه broker را شامل می‌شد و ISR برابر <span class="mono">0,1,2</span> بود. Leadership بین brokerها پخش بود: partition ۰ روی broker ۲، partition ۱ روی broker ۰، و partition ۲ روی broker ۱.
+    </p>
+    <h3>۹.۲ حذف broker وسط produce</h3>
+    <p>
+      <span class="mono">kafka-1</span> را حذف کردیم و بلافاصله describe گرفتیم. ISR هر سه partition به <span class="mono">0,2</span> رسید. عدد ۱ از ISR خارج شد، ولی فهرست Replicas همچنان ۱ را داشت؛ یعنی جای replica پاک نشده بود و فقط آن replica دیگر هم‌قدم نبود. در اجرای قبلیِ همین آزمایش، Leader مربوط به partition ۲ از ۱ به ۲ تغییر کرده بود، چون leader آن موقع روی broker حذف‌شده بود. در این اجرا partition ۲ از قبل روی broker ۲ بود و leaderهای زنده عوض نشدند.
     </p>
     <p>
-      با این پیکربندی، اگر یک broker را وسط بار حذف کنیم، تا وقتی حداقل دو replica هم‌قدم بمانند Producer با <span class="mono">acks=all</span> می‌تواند ادامه دهد و پیام‌های تأییدشده روی replicaهای باقی‌مانده می‌مانند. بعد از برگشت broker، ISR دوباره کامل می‌شود. بار آزمایش بونوس را از داخل کلاستر تولید می‌کنیم، چون advertised listenerهای چندbroker روی DNS داخلی هستند و port-forward تک‌پورت از بیرون برای هر سه leader پایدار نیست.
+      همان موقع، وقتی ISR هنوز <span class="mono">0,2</span> بود، از داخل Pod مربوط به Producer شش event با <span class="mono">--mode bonus</span> فرستادیم و هر شش ارسال تأیید شد: <span class="mono">bonus acknowledged_ok=6/6</span>. یکی از همان eventها با <span class="mono">event_id=a04f68f7-5407-4b4d-87c8-36e3751f0bfd</span> روی partition ۰ و offset ۲۴۸ نشست. بعداً همان event را دوباره از topic خواندیم و در <span class="mono">analytics_results</span> هم یک row برایش دیدیم. پس با تنظیم <span class="mono">acks=all</span> و <span class="mono">min.insync.replicas=2</span>، رفتن یک broker ارسال را متوقف نکرد و event تأییدشده روی replicaهای باقی‌مانده ماند.
     </p>
+    <h3>۹.۳ برگشت broker و بازیابی replica</h3>
+    <p>
+      StatefulSet، Pod مربوط به <span class="mono">kafka-1</span> را دوباره ساخت و volume همان broker وصل ماند. بعد از Ready شدن، ISR هر سه partition دوباره به <span class="mono">0,1,2</span> برگشت. Leader مربوط به partition ۲ روی broker ۲ ماند و لازم نبود به broker ۱ برگردد. رفتار مشاهده‌شده با تنظیم replication سازگار بود: با از دست رفتن یک replica، دو replica هم‌قدم برای تأیید کافی بودند؛ بعد از برگشت broker، replica عقب‌افتاده دوباره داخل ISR آمد.
+    </p>
+    <table>
+      <thead>
+        <tr><th>مرحله</th><th>شواهد مشاهده‌شده</th><th>نتیجه</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>قبل از قطع</td><td>سه broker Running؛ ISR هر partition برابر 0,1,2</td><td class="pass">PASS</td></tr>
+        <tr><td>حذف kafka-1 وسط produce</td><td>ISR به 0,2 رسید؛ ۶/۶ ارسال تأیید شد</td><td class="pass">PASS</td></tr>
+        <tr><td>ماندن event تأییدشده</td><td>خواندن دوباره از topic و یک row در analytics_results</td><td class="pass">PASS</td></tr>
+        <tr><td>برگشت kafka-1</td><td>Pod دوباره Ready شد و ISR به 0,1,2 برگشت</td><td class="pass">PASS</td></tr>
+      </tbody>
+    </table>
 
     <h2>۱۰. محدودیت‌ها و جمع‌بندی</h2>
     <p>
